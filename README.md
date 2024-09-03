@@ -1,6 +1,6 @@
 # DSCI 554 Assignment 1
 
-- [ASSIGNMENT.md](https://github.com/DSCI-554/a1-starter-20233/blob/main/ASSIGNMENT.md)
+- [ASSIGNMENT.md](./ASSIGNMENT.md)
   contains the Rubric
 
 To develop with the development container in VS Code, open `dsci554-dev-container` in VS Code and connect to the container. 
