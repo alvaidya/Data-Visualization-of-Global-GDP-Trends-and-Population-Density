@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Top 10% Countries by Population Density</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', sans-serif;
+            background-color: #f4f7f6;
+        }
+        h2 {
+            text-align: center;
+            color: #333;
+            font-size: 24px;
+            margin-top: 20px;
+            letter-spacing: 1px;
+            font-weight: bold;
+        }
+        svg {
+            background-color: #fff;
+            box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.1);
+            border-radius: 8px;
+            margin: 20px auto;
+            display: block;
+        }
+        .bar {
+            fill: #4CAF50;
+            transition: fill 0.3s, transform 0.3s;
+        }
+        .bar:hover {
+            fill: #FF5722;
+            transform: scale(1.02);
+        }
+        .axis path, .axis line {
+            stroke: #bbb;
+        }
+        .axis text {
+            font-size: 12px;
+            fill: #555;
+        }
+        .label {
+            fill: #333;
+            font-size: 12px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<h2>Top 10% Countries by Population Density (2021)</h2>
+
+<div id="chart"></div>
+
+<script>
+    // Set dimensions and margins for the graph
+    const margin = {top: 50, right: 50, bottom: 70, left: 200};
+    const numCountries = 20;  // Adjust based on the number of countries
+    const barHeight = 30;  // Height for each bar
+    const width = 900 - margin.left - margin.right;
+    const height = barHeight * numCountries + margin.top + margin.bottom;
+
+    // Create SVG
+    const svg = d3.select("#chart")
+      .append("svg")
+        .attr("width", width + margin.left + margin.right)
+        .attr("height", height)  // Dynamically set the height based on the number of countries
+      .append("g")
+        .attr("transform", `translate(${margin.left},${margin.top})`);
+
+    // Load data from CSV
+    d3.csv("top_10_percent_cleaned.csv").then(function(data) {
+
+        // Convert data types
+        data.forEach(d => {
+            d.Value = +d.Value;  // Convert Value to number
+        });
+
+        // Sort data by population density
+        data.sort((a, b) => b.Value - a.Value);
+
+        // Create scales
+        const x = d3.scaleLinear()
+          .domain([0, d3.max(data, d => d.Value)])
+          .range([0, width]);
+
+        const y = d3.scaleBand()
+          .domain(data.map(d => d.country))
+          .range([0, height - margin.top - margin.bottom])  // Adjust the range to fit the height
+          .padding(0.2);
+
+        // Add X axis
+        svg.append("g")
+          .attr("transform", `translate(0,${height - margin.top - margin.bottom})`)
+          .call(d3.axisBottom(x).ticks(5).tickSizeOuter(0))
+          .append("text")
+          .attr("class", "x-axis-label")
+          .attr("x", width / 2)
+          .attr("y", 50)
+          .attr("fill", "#333")
+          .attr("text-anchor", "middle")
+          .style("font-size", "14px")
+          .text("Population Density");
+
+        // Add Y axis
+        svg.append("g")
+          .call(d3.axisLeft(y));
+
+        // Add bars
+        svg.selectAll(".bar")
+          .data(data)
+          .enter()
+          .append("rect")
+          .attr("class", "bar")
+          .attr("x", 0)
+          .attr("y", d => y(d.country))
+          .attr("width", d => x(d.Value))
+          .attr("height", y.bandwidth());
+
+        // Add bar labels
+        svg.selectAll(".label")
+          .data(data)
+          .enter()
+          .append("text")
+          .attr("class", "label")
+          .attr("x", d => x(d.Value) + 5)
+          .attr("y", d => y(d.country) + y.bandwidth() / 2 + 4)
+          .text(d => d.Value);
+    });
+</script>
+
+</body>
+</html>

@@ -1,14 +1,288 @@
 <!DOCTYPE html>
-<html>
-
+<html lang="en">
 <head>
-    <title>DSCI 554 Assignment 1</title>
-</head>
-
-<body>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DSCI 554 - Assignment 1</title>
+    <!-- Load Plotly.js -->
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <!-- Load Google Charts -->
+    <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+    <!-- Basic CSS for layout improvements -->
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f0f8ff; /* Light background for the whole page */
+        }
     
-    The body contains all visible content!
+        h1 {
+            font-size: 3.0em;
+            color: #256;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+    
+        h2 {
+            font-size: 2.2em;
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+    
+        p {
+            font-size: 1.2em;
+            color: #555;
+            text-align: center;
+            margin-top: 20px;
+            margin-bottom: 30px;
+        }
+    
+        /* Chart container for each chart with specific background colors */
+        .chart-container {
+            margin: 0 auto;
+            width: 100%;
+            max-width: 1600px;
+            padding: 20px;
+            background-color: #e6f7ff; /* Light blue background for GDP bar chart */
+            border: 1px solid #ccc;
+            border-radius: 10px;
+            box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+    
+        .chart-container.gdp-high {
+            background-color: #f9f9f9; /* Light gray background for GDP high chart */
+        }
+    
+        .choropleth-map-container {
+            background-color: #e6f7ff; /* Light orange background for choropleth map */
+            padding: 20px; /* Add padding inside the container */
+            margin: 0 auto 30px auto; /* Center the container and add bottom margin */
+            max-width: 1600px; /* Limit the maximum width */
+            border: 1px solid #ccc; /* Optional: border to match other charts */
+            border-radius: 10px; /* Optional: rounded corners */
+            box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.1); /* Optional: shadow for consistency */
+        }
+
+    
+        .iframe-container {
+            
+            text-align: center;
+            overflow: hidden;
+            background-color: #e6f7ff; /* Light orange background for choropleth map */
+            padding: 20px; /* Add padding inside the container */
+            margin: 0 auto 30px auto; /* Center the container and add bottom margin */
+            max-width: 1600px; /* Limit the maximum width */
+            border: 1px solid #ccc; /* Optional: border to match other charts */
+            border-radius: 10px; /* Optional: rounded corners */
+            box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+    
+</head>
+<body>
+
+    <h1>Data Visualization of Global GDP Trends and Population Density</h1>
+
+    <p class="description">
+        This webpage demonstrates how to create basic bar charts using D3.js and Google charts. Below, you will find examples of bar charts, line charts, choropleth maps with different data sets. 
+        I have used ChatGPT to create and enhance some my graphs and here is the link to it!
+        <a href="https://chatgpt.com/share/e7238720-abfb-48fe-864b-bae099668757">Link to ChatGPT</a>
+    </p>
+
+    <h2>GDP with Population Density Chart</h2>
+    <div id="gdp-bar-chart" class="chart-container"></div>
+    
+    <p>This bar chart shows comparision between top 2 with highest GDP amongst the top 10 Population density. It compares how the GDP has evolved for these countries over the time period.</p>
+
+    <h2>Top 10 Countries with Highest GDP</h2>
+    <div id="gdp-high-chart" class="chart-container"></div>
+    <p>The line graph displays the GDP trends for the countries with the top 10 GDP values over time. It highlights the differences in economic performance over multiple years of all countries.</p>
+
+    <h2>World Map: GDP distributuion</h2>
+    <div id="gdp-choropleth-map" class="choropleth-map-container"></div>
+    <p>This choropleth map visualizes the global distribution of GDP by country, using color gradients to represent GDP values. Countries with higher GDPs are shown in darker colors.</p>
+
+    <h2>Top 10 Countries by Population Density - 2021</h2>
+    <div class="iframe-container">
+        <iframe src="pop_graph.html" width="100%" height="850" style="border:none;"></iframe>
+    </div>
+    
+    <p>The bar chart below highlights the top 10 of countries based on their population density in 2021. The chart compares how densely populated these countries are in descending order of there population density.</p>
+
+    <script type="text/javascript">
+        // Load Google Charts
+        google.charts.load('current', { packages: ['corechart'] });
+        google.charts.setOnLoadCallback(loadCSV);
+
+        function loadCSV() {
+            // Fetch the CSV file for the bar chart
+            fetch('final_comp.csv')
+                .then(response => response.text())
+                .then(csvText => {
+                    drawBarChart(processCSV(csvText));
+                });
+        }
+
+        function processCSV(csvText) {
+            const lines = csvText.split('\n');
+            const data = [['Year']]; // Start with 'Year' as the x-axis
+
+            const countriesData = {};
+            let years = new Set();
+
+            // Process CSV headers (skip first row)
+            for (let i = 1; i < lines.length; i++) {
+                const row = lines[i].split(',');
+
+                // Ensure the row has enough columns and only process GDP data
+                if (row.length >= 5 && row[3] === 'GDP in current prices (millions of US dollars)') {
+                    const year = row[2]; // Year column
+                    const country = row[1]; // Country column
+                    const value = parseFloat(row[4]); // Value column (GDP)
+
+                    // Add country to columns if not already
+                    if (!countriesData[country]) {
+                        countriesData[country] = {};
+                        data[0].push(country); // Add country as a new column
+                    }
+
+                    // Save the value for the respective country and year
+                    countriesData[country][year] = value;
+                    years.add(year); // Collect all years
+                }
+            }
+
+            // Sort the years to ensure correct order
+            years = Array.from(years).sort();
+
+            // Create rows for each year
+            years.forEach(year => {
+                const row = [year];
+                for (let i = 1; i < data[0].length; i++) {
+                    const country = data[0][i];
+                    row.push(countriesData[country][year] || null); // Use null if data is missing
+                }
+                data.push(row);
+            });
+
+            return data;
+        }
+
+        function drawBarChart(csvData) {
+            var data = google.visualization.arrayToDataTable(csvData);
+
+            var options = {
+                hAxis: { title: 'Year' },
+                vAxis: { title: 'GDP (Millions of US Dollars)' },
+                width: 1600,
+                height: 900,
+                legend: { position: 'right' },
+                chartArea: { left: 100, top: 50, width: '75%', height: '80%' },
+                bar: { groupWidth: '60%' },
+                isStacked: false
+            };
+
+            var chart = new google.visualization.ColumnChart(document.getElementById('gdp-bar-chart'));
+            chart.draw(data, options);
+        }
+
+        // Plotly graph using gdp_high.csv
+        Plotly.d3.csv('gdp_high.csv', function(data) {
+            let years = [];
+            let countries = {};
+
+            data.forEach(function(row) {
+                if (!years.includes(row['Year'])) {
+                    years.push(row['Year']);
+                }
+                if (!countries[row['country']]) {
+                    countries[row['country']] = { years: [], values: [] };
+                }
+                countries[row['country']].years.push(row['Year']);
+                countries[row['country']].values.push(parseFloat(row['Value'].replace(/,/g, '')));
+            });
+
+            let traces = [];
+            for (let country in countries) {
+                traces.push({
+                    x: countries[country].years,
+                    y: countries[country].values,
+                    type: 'scatter',
+                    mode: 'lines+markers',
+                    name: country,
+                    line: { width: 2 },
+                    marker: { size: 8 }
+                });
+            }
+            
+
+            
+            let layout = {
+                xaxis: { title: 'Year' },
+                yaxis: {
+                    title: 'GDP (Millions of US Dollars)',
+                    tickformat: ',d',
+                    nticks: 20  // Increased number of ticks on the Y-axis
+                },
+                hovermode: 'closest',
+                margin: { t: 50, l: 70, r: 30, b: 50 },
+                width: 1600,
+                height: 500
+            };
+
+            Plotly.newPlot('gdp-high-chart', traces, layout);
+        });
+
+        // Load Google Charts for choropleth map
+        google.charts.load('current', {
+            packages: ['geochart'],
+            mapsApiKey: 'YOUR_GOOGLE_MAPS_API_KEY'
+        });
+
+        google.charts.setOnLoadCallback(drawChoroplethMap);
+
+        function drawChoroplethMap() {
+            Plotly.d3.csv('gdp_all.csv', function(data) {
+                let gdpData = [['country', 'GDP']];
+
+                let countryMapping = {
+                    'Russian Federation': 'Russia',
+                    'United States of America': 'United States',
+                    'Korea, Republic of': 'South Korea',
+                    'Viet Nam': 'Vietnam',
+                    'Iran (Islamic Republic of)': 'Iran'
+                };
+
+                data.forEach(function(row) {
+                    let country = row['country'];
+
+                    if (countryMapping[country]) {
+                        country = countryMapping[country];
+                    }
+
+                    gdpData.push([country, parseFloat(row['Value'].replace(/,/g, ''))]);
+                });
+
+                var dataTable = google.visualization.arrayToDataTable(gdpData);
+
+                var options = {
+                    colorAxis: { colors: ['yellow', 'green', 'Red'],
+                                minValue: 60,
+                                maxValue: 23315081 },
+                    backgroundColor: '#f9f9f9',
+                    datalessRegionColor: '#ddd',
+                    width: '100%',
+                    height: '500px'
+                };
+
+                var chart = new google.visualization.GeoChart(document.getElementById('gdp-choropleth-map'));
+
+                chart.draw(dataTable, options);
+            });
+        }
+    </script>
 
 </body>
-
 </html>
