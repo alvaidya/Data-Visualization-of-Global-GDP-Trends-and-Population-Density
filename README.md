@@ -72,5 +72,5 @@ The raw data for the visualizations was processed using a Jupyter Notebook (`dat
 
 ### Notes
 
-- This assignment was enhanced with assistance from ChatGPT. You can find the shared link to ChatGPT for generating some of the graph code here: [ChatGPT Link](https://chatgpt.com/share/e7238720-abfb-48fe-864b-bae099668757).
+- This assignment was enhanced with assistance from ChatGPT. You can find the shared link to ChatGPT for generating some of the graph code here: [ChatGPT Link](https://chatgpt.com/share/2e7c21e0-04d2-4692-a736-382bc8db1de5).
 
